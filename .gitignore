@@ -1,0 +1,29 @@
+
+# Environment variables and secrets
+.env
+.env.*
+
+# Java / Maven
+backend/target/
+*.class
+*.log
+
+# Node
+frontend/node_modules/
+frontend/dist/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Operating system
+.DS_Store
+
+# Python (for future ML service)
+__pycache__/
+.venv/
+*.pyc
+
+# Model artifacts (manage separately if large)
+ml-service/artifacts/
