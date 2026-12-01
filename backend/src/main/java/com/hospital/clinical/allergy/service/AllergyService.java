@@ -70,6 +70,18 @@ public class AllergyService {
             .stream().map(this::toResponse).toList();
     }
 
+
+    @Transactional(readOnly = true)
+    public List<AllergyResponse> getForEncounter(UUID encounterId, String username) {
+        Encounter encounter = encounterRepository.findById(encounterId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Encounter not found"));
+        if (!encounter.getDoctor().getUser().getUsername().equals(username)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only view allergies for your own encounters");
+        }
+        return allergyRepository.findAllByPatient_IdOrderByCreatedAtDesc(encounter.getPatient().getId())
+            .stream().map(this::toResponse).toList();
+    }
+
     @Transactional
     public AllergyResponse verify(UUID allergyId, String username) {
         PatientAllergy allergy = allergyRepository.findById(allergyId)
