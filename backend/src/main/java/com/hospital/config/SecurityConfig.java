@@ -204,6 +204,13 @@ public class SecurityConfig {
                                          "/api/v1/lab-orders/*/tests/*/result")
                         .hasAnyRole("ADMIN", "RECEPTIONIST")
 
+                        .requestMatchers("/api/v1/medical-files/me")
+                        .hasRole("PATIENT")
+                        .requestMatchers("/api/v1/medical-files/encounters/**")
+                        .hasRole("DOCTOR")
+                        .requestMatchers("/api/v1/medical-files/*/download")
+                        .hasAnyRole("PATIENT", "DOCTOR")
+
                         .anyRequest().authenticated())
 
                 .addFilterBefore(
