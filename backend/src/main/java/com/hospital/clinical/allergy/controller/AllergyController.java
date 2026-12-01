@@ -44,6 +44,15 @@ public class AllergyController {
         return allergyService.recordDuringEncounter(encounterId, request, authentication.getName());
     }
 
+
+    @GetMapping("/encounters/{encounterId}/allergies")
+    @PreAuthorize("hasRole('DOCTOR')")
+    public List<AllergyResponse> getForEncounter(
+            @PathVariable UUID encounterId,
+            Authentication authentication) {
+        return allergyService.getForEncounter(encounterId, authentication.getName());
+    }
+
     @PatchMapping("/allergies/{allergyId}/verify")
     @PreAuthorize("hasRole('DOCTOR')")
     public AllergyResponse verify(
