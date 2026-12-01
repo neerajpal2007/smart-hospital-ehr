@@ -1,5 +1,8 @@
 
 # Environment variables and secrets
+backend/.env
+backend/.env.*
+backend/run.sh
 .env
 .env.*
 

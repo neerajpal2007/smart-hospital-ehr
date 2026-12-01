@@ -5,7 +5,6 @@ export type Role = "ADMIN" | "DOCTOR" | "RECEPTIONIST" | "PATIENT";
 
 export interface AuthResponse {
   accessToken: string;
-  refreshToken: string;
   tokenType: string;
   expiresIn: number;
   userId: string;
@@ -27,19 +26,21 @@ export interface RegisterRequest {
 
 async function request<T>(
   endpoint: string,
-  body: unknown
+  body?: unknown
 ): Promise<T> {
   const response = await fetch(`${API_URL}${endpoint}`, {
     method: "POST",
+    credentials: "include",
     headers: {
       "Content-Type": "application/json",
     },
-    body: JSON.stringify(body),
+    ...(body === undefined ? {} : {
+      body: JSON.stringify(body),
+    }),
   });
 
   if (!response.ok) {
-    const message = await response.text();
-    throw new Error(message || `Request failed: ${response.status}`);
+    throw new Error(`Authentication failed (${response.status})`);
   }
 
   if (response.status === 204) {
@@ -49,6 +50,19 @@ async function request<T>(
   return response.json() as Promise<T>;
 }
 
+let refreshPromise: Promise<AuthResponse> | null = null;
+
+function refreshSession(): Promise<AuthResponse> {
+  if (!refreshPromise) {
+    refreshPromise = request<AuthResponse>("/refresh")
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+
+  return refreshPromise;
+}
+
 export const authApi = {
   login: (data: LoginRequest) =>
     request<AuthResponse>("/login", data),
@@ -56,9 +70,8 @@ export const authApi = {
   register: (data: RegisterRequest) =>
     request<AuthResponse>("/register", data),
 
-  refresh: (refreshToken: string) =>
-    request<AuthResponse>("/refresh", { refreshToken }),
+  refresh: () => refreshSession(),
 
-  logout: (refreshToken: string) =>
-    request<void>("/logout", { refreshToken }),
+  logout: () =>
+    request<void>("/logout"),
 };

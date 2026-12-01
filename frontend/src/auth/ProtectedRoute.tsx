@@ -4,7 +4,11 @@ import { useAuth } from "./AuthContext";
 import type { Role } from "../api/authApi";
 
 export function ProtectedRoute() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, loading } = useAuth();
+
+  if (loading) {
+    return <div className="p-8">Restoring session...</div>;
+  }
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;

@@ -10,6 +10,7 @@ import com.hospital.user.repository.UserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,12 +26,11 @@ public class AuthService {
     private final RefreshTokenService refreshTokenService;
 
     public AuthService(
-        UserRepository userRepository,
-        PasswordEncoder passwordEncoder,
-        AuthenticationManager authenticationManager,
-        JwtService jwtService,
-        RefreshTokenService refreshTokenService
-    ) {
+            UserRepository userRepository,
+            PasswordEncoder passwordEncoder,
+            AuthenticationManager authenticationManager,
+            JwtService jwtService,
+            RefreshTokenService refreshTokenService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
@@ -39,88 +39,73 @@ public class AuthService {
     }
 
     @Transactional
-    public AuthResponse register(RegisterRequest request) {
+    public AuthSession register(RegisterRequest request) {
 
         String username = request.username().trim();
         String email = request.email().trim().toLowerCase();
 
         if (userRepository.existsByUsername(username) ||
-            userRepository.existsByEmail(email)) {
+                userRepository.existsByEmail(email)) {
             throw new ResponseStatusException(
-                HttpStatus.CONFLICT,
-                "Username or email already exists"
-            );
+                    HttpStatus.CONFLICT,
+                    "Username or email already exists");
         }
 
         User user = new User();
         user.setUsername(username);
         user.setEmail(email);
         user.setPasswordHash(
-            passwordEncoder.encode(request.password())
-        );
+                passwordEncoder.encode(request.password()));
         user.setRole(Role.PATIENT);
         user.setEnabled(true);
 
         User savedUser = userRepository.save(user);
 
-        return buildResponse(savedUser);
+        return issueSession(savedUser);
     }
 
-    public AuthResponse login(LoginRequest request) {
-
-        String username = request.username().trim();
-
+    public AuthSession login(LoginRequest request) {
         authenticationManager.authenticate(
-            new UsernamePasswordAuthenticationToken(
-                username,
-                request.password()
-            )
-        );
+                new UsernamePasswordAuthenticationToken(
+                        request.username(),
+                        request.password()));
 
-        User user = userRepository.findByUsername(username)
-            .orElseThrow(() -> new ResponseStatusException(
-                HttpStatus.UNAUTHORIZED,
-                "Invalid credentials"
-            ));
+        User user = userRepository.findByUsername(request.username())
+                .orElseThrow(() -> new UsernameNotFoundException("User not found"));
 
-        return buildResponse(user);
+        return issueSession(user);
     }
 
-    @Transactional
-    public AuthResponse refresh(String rawToken) {
+    public AuthSession refresh(String rawRefreshToken) {
+        RefreshTokenService.RotationResult result = refreshTokenService.rotate(rawRefreshToken);
 
-        RefreshTokenService.RotationResult result =
-            refreshTokenService.rotate(rawToken);
-
-        User user = result.user();
-
-        return new AuthResponse(
-            jwtService.generateToken(user),
-            result.refreshToken(),
-            "Bearer",
-            jwtService.getExpirationMs() / 1000,
-            user.getId(),
-            user.getUsername(),
-            user.getEmail(),
-            user.getRole().name()
-        );
+        return new AuthSession(
+                buildResponse(result.user()),
+                result.refreshToken());
     }
 
-    public void logout(String refreshToken) {
-        refreshTokenService.revoke(refreshToken);
+    private AuthSession issueSession(User user) {
+        String refreshToken = refreshTokenService.create(user);
+
+        return new AuthSession(
+                buildResponse(user),
+                refreshToken);
     }
 
     private AuthResponse buildResponse(User user) {
+        String accessToken = jwtService.generateToken(user);
 
         return new AuthResponse(
-            jwtService.generateToken(user),
-            refreshTokenService.create(user),
-            "Bearer",
-            jwtService.getExpirationMs() / 1000,
-            user.getId(),
-            user.getUsername(),
-            user.getEmail(),
-            user.getRole().name()
-        );
+                accessToken,
+                "Bearer",
+                jwtService.getExpirationMs() / 1000,
+                user.getId(),
+                user.getUsername(),
+                user.getEmail(),
+                user.getRole().name());
+    }
+
+    public void logout(String rawRefreshToken) {
+        refreshTokenService.revoke(rawRefreshToken);
     }
 }

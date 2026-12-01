@@ -2,7 +2,11 @@
 import { useAuth } from "../auth/AuthContext";
 
 export default function Dashboard() {
-  const { user, logout } = useAuth();
+  const { user, logout, loading, isAuthenticated } = useAuth();
+
+  if (loading) {
+    return <div className="p-8">Loading...</div>;
+  }
 
   if (!user) return null;
 
