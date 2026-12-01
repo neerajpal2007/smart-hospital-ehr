@@ -32,108 +32,161 @@ import java.util.List;
 @EnableMethodSecurity
 public class SecurityConfig {
 
-        private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
-        public SecurityConfig(
-                        JwtAuthenticationFilter jwtAuthenticationFilter) {
-                this.jwtAuthenticationFilter = jwtAuthenticationFilter;
-        }
+    public SecurityConfig(
+            JwtAuthenticationFilter jwtAuthenticationFilter) {
+        this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+    }
 
-        @Value("${app.cors.allowed-origin}")
-        private String allowedOrigin;
+    @Value("${app.cors.allowed-origin}")
+    private String allowedOrigin;
 
-        @Bean
-        public CorsConfigurationSource corsConfigurationSource() {
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
 
-                CorsConfiguration configuration = new CorsConfiguration();
+        CorsConfiguration configuration = new CorsConfiguration();
 
-                configuration.setAllowedOrigins(
-                                List.of(allowedOrigin));
+        configuration.setAllowedOrigins(
+                List.of(allowedOrigin));
 
-                configuration.setAllowedMethods(List.of(
-                                "GET", "POST", "PUT",
-                                "PATCH", "DELETE", "OPTIONS"));
+        configuration.setAllowedMethods(List.of(
+                "GET", "POST", "PUT",
+                "PATCH", "DELETE", "OPTIONS"));
 
-                configuration.setAllowedHeaders(List.of(
-                                HttpHeaders.AUTHORIZATION,
-                                HttpHeaders.CONTENT_TYPE,
-                                HttpHeaders.ACCEPT,
-                                "X-XSRF-TOKEN"));
+        configuration.setAllowedHeaders(List.of(
+                HttpHeaders.AUTHORIZATION,
+                HttpHeaders.CONTENT_TYPE,
+                HttpHeaders.ACCEPT,
+                "X-XSRF-TOKEN"));
 
-                configuration.setAllowCredentials(true);
+        configuration.setAllowCredentials(true);
 
-                UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
 
-                source.registerCorsConfiguration(
-                                "/**",
-                                configuration);
+        source.registerCorsConfiguration(
+                "/**",
+                configuration);
 
-                return source;
-        }
+        return source;
+    }
 
-        @Bean
-        public AuthenticationManager authenticationManager(
-                        AuthenticationConfiguration configuration) throws Exception {
-                return configuration.getAuthenticationManager();
-        }
+    @Bean
+    public AuthenticationManager authenticationManager(
+            AuthenticationConfiguration configuration) throws Exception {
+        return configuration.getAuthenticationManager();
+    }
 
-        @Bean
-        public DaoAuthenticationProvider authenticationProvider(
-                        org.springframework.security.core.userdetails.UserDetailsService userDetailsService,
-                        PasswordEncoder passwordEncoder) {
+    @Bean
+    public DaoAuthenticationProvider authenticationProvider(
+            org.springframework.security.core.userdetails.UserDetailsService userDetailsService,
+            PasswordEncoder passwordEncoder) {
 
-                DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
+        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
 
-                provider.setPasswordEncoder(passwordEncoder);
+        provider.setPasswordEncoder(passwordEncoder);
 
-                return provider;
-        }
+        return provider;
+    }
 
-        @Bean
-        public SecurityFilterChain securityFilterChain(
-                        HttpSecurity http,
-                        DaoAuthenticationProvider authenticationProvider) throws Exception {
+    @Bean
+    public SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            DaoAuthenticationProvider authenticationProvider) throws Exception {
 
-                http
-                                .cors(Customizer.withDefaults())
-                                .csrf(csrf -> csrf.disable())
-                                .formLogin(form -> form.disable())
-                                .httpBasic(basic -> basic.disable())
+        http
+                .cors(Customizer.withDefaults())
+                .csrf(csrf -> csrf.disable())
+                .formLogin(form -> form.disable())
+                .httpBasic(basic -> basic.disable())
 
-                                .sessionManagement(session -> session.sessionCreationPolicy(
-                                                SessionCreationPolicy.STATELESS))
+                .sessionManagement(session -> session.sessionCreationPolicy(
+                        SessionCreationPolicy.STATELESS))
 
-                                .authenticationProvider(authenticationProvider)
+                .authenticationProvider(authenticationProvider)
 
-                                .authorizeHttpRequests(auth -> auth
+                .authorizeHttpRequests(auth -> auth
 
-                                                .requestMatchers(
-                                                                "/health",
-                                                                "/actuator/health",
-                                                                "/auth/register",
-                                                                "/auth/login",
-                                                                "/auth/refresh",
-                                                                "/auth/logout")
-                                                .permitAll()
+                        .requestMatchers(
+                                "/health",
+                                "/actuator/health",
+                                "/auth/register",
+                                "/auth/login",
+                                "/auth/refresh",
+                                "/auth/logout")
+                        .permitAll()
 
-                                                .requestMatchers("/admin/**")
-                                                .hasRole("ADMIN")
+                        .requestMatchers("/admin/**")
+                        .hasRole("ADMIN")
 
-                                                .requestMatchers("/doctor/**")
-                                                .hasAnyRole("DOCTOR", "ADMIN")
+                        .requestMatchers("/departments/**")
+                        .hasAnyRole("ADMIN", "DOCTOR", "RECEPTIONIST", "PATIENT")
 
-                                                .requestMatchers("/receptionist/**")
-                                                .hasAnyRole("RECEPTIONIST", "ADMIN")
+                        .requestMatchers("/doctors/**")
+                        .hasAnyRole("ADMIN", "DOCTOR", "RECEPTIONIST", "PATIENT")
 
-                                                .requestMatchers("/patient/**")
-                                                .hasAnyRole("PATIENT", "ADMIN")
+                        .requestMatchers("/appointments/**")
+                        .hasAnyRole("ADMIN", "DOCTOR", "RECEPTIONIST", "PATIENT")
 
-                                                .anyRequest().authenticated())
+                        .requestMatchers("/wards/**")
+                        .hasAnyRole("ADMIN", "DOCTOR", "RECEPTIONIST")
 
-                                .addFilterBefore(
-                                                jwtAuthenticationFilter,
-                                                UsernamePasswordAuthenticationFilter.class);
+                        .requestMatchers("/beds/**")
+                        .hasAnyRole("ADMIN", "DOCTOR", "RECEPTIONIST")
 
-                return http.build();
-        }
+                        .requestMatchers("/admissions/me")
+                        .hasRole("PATIENT")
+
+                        .requestMatchers("/admissions/doctor/me")
+                        .hasRole("DOCTOR")
+
+                        .requestMatchers("/admissions/**")
+                        .hasAnyRole("ADMIN", "DOCTOR", "RECEPTIONIST")
+
+                        .requestMatchers("/billing/invoices/me")
+                        .hasRole("PATIENT")
+
+                        .requestMatchers("/billing/invoices/**")
+                        .hasAnyRole("ADMIN", "RECEPTIONIST")
+
+                        .requestMatchers("/billing/**")
+                        .hasAnyRole("ADMIN", "RECEPTIONIST")
+
+                        .requestMatchers("/encounters/me")
+                        .hasRole("PATIENT")
+
+                        .requestMatchers("/encounters/doctor/**")
+                        .hasRole("DOCTOR")
+
+                        .requestMatchers("/encounters/**")
+                        .hasAnyRole("ADMIN", "DOCTOR", "RECEPTIONIST")
+
+                        .requestMatchers("/diagnoses/me")
+                        .hasRole("PATIENT")
+
+                        .requestMatchers("/observations/me")
+                        .hasRole("PATIENT")
+
+                        .requestMatchers(
+                                "/encounters/*/diagnoses",
+                                "/encounters/*/observations")
+                        .hasAnyRole("ADMIN", "DOCTOR", "RECEPTIONIST")
+
+                        .requestMatchers("/receptionist/**")
+                        .hasAnyRole("RECEPTIONIST", "ADMIN")
+
+                        .requestMatchers("/patients/me")
+                        .hasRole("PATIENT")
+
+                        .requestMatchers("/patients/**")
+                        .hasAnyRole("ADMIN", "DOCTOR", "RECEPTIONIST")
+
+                        .anyRequest().authenticated())
+
+                .addFilterBefore(
+                        jwtAuthenticationFilter,
+                        UsernamePasswordAuthenticationFilter.class);
+
+        return http.build();
+    }
 }
