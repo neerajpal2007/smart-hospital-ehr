@@ -15,105 +15,100 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.util.Base64;
-import java.util.HexFormat;
 
 @Service
 public class RefreshTokenService {
 
     private final RefreshTokenRepository repository;
+    private final long expirationMs;
     private final SecureRandom secureRandom = new SecureRandom();
-    private final long expirationDays;
 
     public RefreshTokenService(
-        RefreshTokenRepository repository,
-        @Value("${app.jwt.refresh-expiration-days:7}")
-        long expirationDays
-    ) {
+            RefreshTokenRepository repository,
+            @Value("${app.jwt.refresh-expiration-ms}") long expirationMs) {
         this.repository = repository;
-        this.expirationDays = expirationDays;
+        this.expirationMs = expirationMs;
     }
 
     @Transactional
     public String create(User user) {
 
-        byte[] bytes = new byte[32];
-        secureRandom.nextBytes(bytes);
+        byte[] randomBytes = new byte[32];
+        secureRandom.nextBytes(randomBytes);
 
         String rawToken = Base64.getUrlEncoder()
-            .withoutPadding()
-            .encodeToString(bytes);
+                .withoutPadding()
+                .encodeToString(randomBytes);
 
-        RefreshToken entity = new RefreshToken();
-        entity.setUser(user);
-        entity.setTokenHash(hash(rawToken));
-        entity.setExpiresAt(
-            Instant.now().plus(expirationDays, ChronoUnit.DAYS)
-        );
+        RefreshToken token = new RefreshToken();
+        token.setUser(user);
+        token.setTokenHash(hash(rawToken));
+        token.setExpiresAt(
+                Instant.now().plusMillis(expirationMs));
 
-        repository.save(entity);
+        repository.save(token);
 
         return rawToken;
     }
 
+    public record RotationResult(User user, String refreshToken) {
+    }
+
     @Transactional
-    public User rotate(String rawToken) {
+    public RotationResult rotate(String rawToken) {
 
         RefreshToken oldToken = repository
-            .findByTokenHash(hash(rawToken))
-            .orElseThrow(() -> new ResponseStatusException(
-                HttpStatus.UNAUTHORIZED,
-                "Invalid refresh token"
-            ));
+                .findByTokenHash(hash(rawToken))
+                .orElseThrow(() -> invalidToken());
 
-        if (oldToken.isRevoked() || oldToken.isExpired()) {
-            throw new ResponseStatusException(
-                HttpStatus.UNAUTHORIZED,
-                "Refresh token expired or revoked"
-            );
+        if (oldToken.isRevoked() ||
+                !oldToken.getExpiresAt().isAfter(Instant.now()) ||
+                !oldToken.getUser().isEnabled()) {
+
+            throw invalidToken();
         }
 
         User user = oldToken.getUser();
 
-        if (!user.isEnabled()) {
-            oldToken.revoke();
+        oldToken.setRevoked(true);
+        repository.save(oldToken);
 
-            throw new ResponseStatusException(
-                HttpStatus.UNAUTHORIZED,
-                "Account is disabled"
-            );
-        }
+        String newToken = create(user);
 
-        oldToken.revoke();
-
-        return user;
+        return new RotationResult(user, newToken);
     }
 
     @Transactional
     public void revoke(String rawToken) {
 
         repository.findByTokenHash(hash(rawToken))
-            .ifPresent(RefreshToken::revoke);
+                .ifPresent(token -> {
+                    token.setRevoked(true);
+                    repository.save(token);
+                });
     }
 
     private String hash(String token) {
 
         try {
-            MessageDigest digest =
-                MessageDigest.getInstance("SHA-256");
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
 
-            byte[] hashedBytes = digest.digest(
-                token.getBytes(StandardCharsets.UTF_8)
-            );
+            byte[] hashed = digest.digest(
+                    token.getBytes(StandardCharsets.UTF_8));
 
-            return HexFormat.of().formatHex(hashedBytes);
+            return java.util.HexFormat.of().formatHex(hashed);
 
         } catch (Exception exception) {
             throw new IllegalStateException(
-                "Unable to hash refresh token",
-                exception
-            );
+                    "Unable to hash refresh token",
+                    exception);
         }
+    }
+
+    private ResponseStatusException invalidToken() {
+        return new ResponseStatusException(
+                HttpStatus.UNAUTHORIZED,
+                "Invalid or expired refresh token");
     }
 }

@@ -1,9 +1,7 @@
 
 package com.hospital.auth.service;
 
-import com.hospital.auth.dto.AuthResponse;
-import com.hospital.auth.dto.LoginRequest;
-import com.hospital.auth.dto.RegisterRequest;
+import com.hospital.auth.dto.*;
 import com.hospital.auth.security.JwtService;
 import com.hospital.user.entity.User;
 import com.hospital.user.enums.Role;
@@ -12,7 +10,6 @@ import com.hospital.user.repository.UserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -49,7 +46,6 @@ public class AuthService {
 
         if (userRepository.existsByUsername(username) ||
             userRepository.existsByEmail(email)) {
-
             throw new ResponseStatusException(
                 HttpStatus.CONFLICT,
                 "Username or email already exists"
@@ -67,59 +63,58 @@ public class AuthService {
 
         User savedUser = userRepository.save(user);
 
-        return createAuthResponse(savedUser);
+        return buildResponse(savedUser);
     }
 
     public AuthResponse login(LoginRequest request) {
 
-        try {
-            authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(
-                    request.username().trim(),
-                    request.password()
-                )
-            );
-        } catch (AuthenticationException exception) {
-            throw new ResponseStatusException(
+        String username = request.username().trim();
+
+        authenticationManager.authenticate(
+            new UsernamePasswordAuthenticationToken(
+                username,
+                request.password()
+            )
+        );
+
+        User user = userRepository.findByUsername(username)
+            .orElseThrow(() -> new ResponseStatusException(
                 HttpStatus.UNAUTHORIZED,
-                "Invalid username or password"
-            );
-        }
+                "Invalid credentials"
+            ));
 
-        User user = userRepository.findByUsername(
-            request.username().trim()
-        ).orElseThrow(() -> new ResponseStatusException(
-            HttpStatus.UNAUTHORIZED,
-            "Invalid username or password"
-        ));
-
-        return createAuthResponse(user);
+        return buildResponse(user);
     }
 
     @Transactional
-    public AuthResponse refresh(String rawRefreshToken) {
+    public AuthResponse refresh(String rawToken) {
 
-        User user = refreshTokenService.rotate(rawRefreshToken);
+        RefreshTokenService.RotationResult result =
+            refreshTokenService.rotate(rawToken);
 
-        return createAuthResponse(user);
-    }
-
-    @Transactional
-    public void logout(String rawRefreshToken) {
-        refreshTokenService.revoke(rawRefreshToken);
-    }
-
-    private AuthResponse createAuthResponse(User user) {
-
-        String accessToken =
-            jwtService.generateToken(user);
-
-        String refreshToken =
-            refreshTokenService.create(user);
+        User user = result.user();
 
         return new AuthResponse(
-            accessToken,
-            refreshToken,
+            jwtService.generateToken(user),
+            result.refreshToken(),
+            "Bearer",
+            jwtService.getExpirationMs() / 1000,
+            user.getId(),
+            user.getUsername(),
+            user.getEmail(),
+            user.getRole().name()
+        );
+    }
+
+    public void logout(String refreshToken) {
+        refreshTokenService.revoke(refreshToken);
+    }
+
+    private AuthResponse buildResponse(User user) {
+
+        return new AuthResponse(
+            jwtService.generateToken(user),
+            refreshTokenService.create(user),
             "Bearer",
             jwtService.getExpirationMs() / 1000,
             user.getId(),

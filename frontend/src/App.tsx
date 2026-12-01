@@ -1,54 +1,57 @@
 
-import { useEffect, useState } from "react";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+} from "react-router-dom";
 
-type HealthResponse = {
-  status: string;
-  application: string;
-  backend: string;
-};
+import { AuthProvider } from "./auth/AuthContext";
+
+import {
+  ProtectedRoute,
+  RoleBasedRoute,
+  DashboardRedirect,
+} from "./auth/ProtectedRoute";
+
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+import Dashboard from "./pages/Dashboard";
 
 function App() {
-  const [health, setHealth] = useState<HealthResponse | null>(null);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    fetch("/api/v1/health")
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error("Backend request failed");
-        }
-        return response.json();
-      })
-      .then(setHealth)
-      .catch((err: Error) => setError(err.message));
-  }, []);
-
   return (
-    <main className="min-h-screen bg-slate-950 text-white flex items-center justify-center p-6">
-      <section className="max-w-xl w-full rounded-xl border border-slate-700 bg-slate-900 p-8">
-        <h1 className="text-3xl font-bold">
-          Smart Hospital EHR System
-        </h1>
+    <BrowserRouter>
+      <AuthProvider>
+        <Routes>
+          <Route path="/" element={<DashboardRedirect />} />
 
-        <p className="mt-3 text-slate-300">
-          Phase 1 — Project setup
-        </p>
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
 
-        {health && (
-          <div className="mt-6 rounded-lg bg-slate-800 p-4">
-            <p>Backend status: {health.status}</p>
-            <p>Application: {health.application}</p>
-            <p>Technology: {health.backend}</p>
-          </div>
-        )}
+          <Route element={<ProtectedRoute />}>
+            <Route path="/dashboard" element={<DashboardRedirect />} />
 
-        {error && (
-          <p className="mt-6 text-red-400">
-            Backend connection error: {error}
-          </p>
-        )}
-      </section>
-    </main>
+            <Route element={<RoleBasedRoute allowedRoles={["ADMIN"]} />}>
+              <Route path="/admin/dashboard" element={<Dashboard />} />
+            </Route>
+
+            <Route element={<RoleBasedRoute allowedRoles={["DOCTOR", "ADMIN"]} />}>
+              <Route path="/doctor/dashboard" element={<Dashboard />} />
+            </Route>
+
+            <Route element={<RoleBasedRoute allowedRoles={["RECEPTIONIST", "ADMIN"]} />}>
+              <Route path="/receptionist/dashboard" element={<Dashboard />} />
+            </Route>
+
+            <Route element={<RoleBasedRoute allowedRoles={["PATIENT", "ADMIN"]} />}>
+              <Route path="/patient/dashboard" element={<Dashboard />} />
+            </Route>
+          </Route>
+
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </AuthProvider>
+    </BrowserRouter>
   );
 }
 

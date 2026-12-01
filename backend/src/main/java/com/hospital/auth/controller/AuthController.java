@@ -1,10 +1,7 @@
 
 package com.hospital.auth.controller;
 
-import com.hospital.auth.dto.AuthResponse;
-import com.hospital.auth.dto.LoginRequest;
-import com.hospital.auth.dto.RefreshRequest;
-import com.hospital.auth.dto.RegisterRequest;
+import com.hospital.auth.dto.*;
 import com.hospital.auth.service.AuthService;
 
 import jakarta.validation.Valid;
@@ -12,8 +9,6 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.Map;
 
 @RestController
 @RequestMapping("/auth")
@@ -29,7 +24,8 @@ public class AuthController {
     public ResponseEntity<AuthResponse> register(
         @Valid @RequestBody RegisterRequest request
     ) {
-        return ResponseEntity.status(HttpStatus.CREATED)
+        return ResponseEntity
+            .status(HttpStatus.CREATED)
             .body(authService.register(request));
     }
 
@@ -37,7 +33,9 @@ public class AuthController {
     public ResponseEntity<AuthResponse> login(
         @Valid @RequestBody LoginRequest request
     ) {
-        return ResponseEntity.ok(authService.login(request));
+        return ResponseEntity.ok(
+            authService.login(request)
+        );
     }
 
     @PostMapping("/refresh")
@@ -50,13 +48,10 @@ public class AuthController {
     }
 
     @PostMapping("/logout")
-    public ResponseEntity<Map<String, String>> logout(
+    public ResponseEntity<Void> logout(
         @Valid @RequestBody RefreshRequest request
     ) {
         authService.logout(request.refreshToken());
-
-        return ResponseEntity.ok(
-            Map.of("message", "Logged out successfully")
-        );
+        return ResponseEntity.noContent().build();
     }
 }
