@@ -181,6 +181,19 @@ public class SecurityConfig {
                         .requestMatchers("/patients/**")
                         .hasAnyRole("ADMIN", "DOCTOR", "RECEPTIONIST")
 
+
+                        // Versioned clinical endpoints
+                        .requestMatchers("/api/v1/allergies/me").hasRole("PATIENT")
+                        .requestMatchers("/api/v1/prescriptions/me").hasRole("PATIENT")
+                        .requestMatchers("/api/v1/encounters/*/allergies",
+                                         "/api/v1/encounters/*/prescriptions")
+                        .hasRole("DOCTOR")
+                        .requestMatchers("/api/v1/allergies/*/verify",
+                                         "/api/v1/prescriptions/*/cancel")
+                        .hasRole("DOCTOR")
+                        .requestMatchers("/api/v1/patients/*/allergies")
+                        .hasAnyRole("ADMIN", "RECEPTIONIST")
+
                         .anyRequest().authenticated())
 
                 .addFilterBefore(
