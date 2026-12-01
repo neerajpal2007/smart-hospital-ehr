@@ -28,6 +28,8 @@ public interface EncounterRepository extends JpaRepository<Encounter, UUID> {
     @Query("SELECT e FROM Encounter e WHERE e.id = :id")
     Optional<Encounter> findByIdForUpdate(@Param("id") UUID id);
 
+    boolean existsByPatient_IdAndDoctor_User_Username(UUID patientId, String username);
+
     boolean existsByPatient_IdAndStatus(
         UUID patientId,
         EncounterStatus status
