@@ -1,6 +1,8 @@
 
 server:
   port: 8080
+  servlet:
+    context-path: /api/v1
 
 spring:
   application:
@@ -35,3 +37,12 @@ management:
 app:
   cors:
     allowed-origin: ${FRONTEND_URL:http://localhost:5173}
+
+  jwt:
+    secret: ${JWT_SECRET:suYySdGBsdEGqDEeSe5/6IcyqA7WpIgGvXsDp50qj6o=}
+    expiration_ms: ${JWT_EXPIRATION:900000} # 15 minutes in milliseconds
+    refresh-expiration-days: 7
+
+logging:
+  level:
+    org.springframework.security: TRACE
