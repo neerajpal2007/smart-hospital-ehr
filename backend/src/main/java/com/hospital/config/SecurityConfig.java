@@ -194,6 +194,16 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/patients/*/allergies")
                         .hasAnyRole("ADMIN", "RECEPTIONIST")
 
+                        .requestMatchers("/api/v1/lab-orders/me")
+                        .hasRole("PATIENT")
+                        .requestMatchers("/api/v1/encounters/*/lab-orders")
+                        .hasRole("DOCTOR")
+                        .requestMatchers("/api/v1/lab-orders/*/review")
+                        .hasRole("DOCTOR")
+                        .requestMatchers("/api/v1/lab-orders/*/sample-collected",
+                                         "/api/v1/lab-orders/*/tests/*/result")
+                        .hasAnyRole("ADMIN", "RECEPTIONIST")
+
                         .anyRequest().authenticated())
 
                 .addFilterBefore(
