@@ -20,4 +20,6 @@ public interface DuplicatePatientReviewRepository
     );
 
     List<DuplicatePatientReview> findAllByOrderByLastDetectedAtDesc();
+
+    long countByStatus(DuplicateReviewStatus status);
 }
