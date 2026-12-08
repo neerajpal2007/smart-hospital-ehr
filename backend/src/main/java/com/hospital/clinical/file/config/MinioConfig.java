@@ -4,6 +4,7 @@ import io.minio.BucketExistsArgs;
 import io.minio.MakeBucketArgs;
 import io.minio.MinioClient;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -21,6 +22,12 @@ public class MinioConfig {
     }
 
     @Bean
+    @ConditionalOnProperty(
+        prefix = "app.storage.minio",
+        name = "initialize-bucket",
+        havingValue = "true",
+        matchIfMissing = true
+    )
     ApplicationRunner initializeMedicalFilesBucket(
             MinioClient client, MinioProperties properties) {
         return args -> {
