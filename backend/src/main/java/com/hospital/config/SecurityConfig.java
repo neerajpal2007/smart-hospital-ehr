@@ -181,6 +181,42 @@ public class SecurityConfig {
                         .requestMatchers("/patients/**")
                         .hasAnyRole("ADMIN", "DOCTOR", "RECEPTIONIST")
 
+
+                        // Versioned clinical endpoints
+                        .requestMatchers("/api/v1/allergies/me").hasRole("PATIENT")
+                        .requestMatchers("/api/v1/prescriptions/me").hasRole("PATIENT")
+                        .requestMatchers("/api/v1/encounters/*/allergies",
+                                         "/api/v1/encounters/*/prescriptions")
+                        .hasRole("DOCTOR")
+                        .requestMatchers("/api/v1/allergies/*/verify",
+                                         "/api/v1/prescriptions/*/cancel")
+                        .hasRole("DOCTOR")
+                        .requestMatchers("/api/v1/patients/*/allergies")
+                        .hasAnyRole("ADMIN", "RECEPTIONIST")
+
+                        .requestMatchers("/api/v1/lab-orders/me")
+                        .hasRole("PATIENT")
+                        .requestMatchers("/api/v1/encounters/*/lab-orders")
+                        .hasRole("DOCTOR")
+                        .requestMatchers("/api/v1/lab-orders/*/review")
+                        .hasRole("DOCTOR")
+                        .requestMatchers("/api/v1/lab-orders/*/sample-collected",
+                                         "/api/v1/lab-orders/*/tests/*/result")
+                        .hasAnyRole("ADMIN", "RECEPTIONIST")
+
+                        .requestMatchers("/api/v1/medical-files/me")
+                        .hasRole("PATIENT")
+                        .requestMatchers("/api/v1/medical-files/encounters/**")
+                        .hasRole("DOCTOR")
+                        .requestMatchers("/api/v1/medical-files/*/download")
+                        .hasAnyRole("PATIENT", "DOCTOR")
+
+                        .requestMatchers("/api/v1/audit-logs/**")
+                        .hasRole("ADMIN")
+
+                        .requestMatchers("/api/v1/data-quality/**")
+                        .hasRole("ADMIN")
+
                         .anyRequest().authenticated())
 
                 .addFilterBefore(
