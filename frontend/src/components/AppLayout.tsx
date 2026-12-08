@@ -1,8 +1,6 @@
 import { NavLink, useNavigate } from "react-router-dom";
 import {
   Activity,
-  Bed,
-  ClipboardList,
   HeartPulse,
   LayoutDashboard,
   LogOut,
@@ -12,7 +10,7 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useAuth } from "../auth/AuthContext";
 
 const navigation = [
@@ -21,7 +19,7 @@ const navigation = [
   { to: "/readmission", label: "Risk prediction", icon: Activity, roles: ["ADMIN", "DOCTOR"] },
 ];
 
-export default function AppLayout({ children }: { children: React.ReactNode }) {
+export default function AppLayout({ children }: { children: ReactNode }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
