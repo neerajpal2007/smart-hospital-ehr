@@ -1,10 +1,10 @@
-
 package com.hospital.ml.dto;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.util.Map;
 
 public record MlPredictionRequest(
-        Map<String, Object> features,
-        Double threshold
-) {
+        @JsonProperty("features") Map<String, Object> features,
+        @JsonProperty("threshold") Double threshold) {
 }
