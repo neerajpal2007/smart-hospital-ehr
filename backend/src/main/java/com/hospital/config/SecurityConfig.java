@@ -211,6 +211,9 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/medical-files/*/download")
                         .hasAnyRole("PATIENT", "DOCTOR")
 
+                        .requestMatchers("/api/v1/audit-logs/**")
+                        .hasRole("ADMIN")
+
                         .anyRequest().authenticated())
 
                 .addFilterBefore(
