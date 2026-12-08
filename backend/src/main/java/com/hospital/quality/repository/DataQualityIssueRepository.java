@@ -7,4 +7,6 @@ import java.util.UUID;
 
 public interface DataQualityIssueRepository extends JpaRepository<DataQualityIssue, UUID> {
     List<DataQualityIssue> findAllByReport_IdOrderByDetectedAtDesc(UUID reportId);
+
+    long countByReport_IdAndSeverity(UUID reportId, String severity);
 }
