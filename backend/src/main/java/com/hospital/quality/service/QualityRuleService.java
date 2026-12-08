@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -18,6 +19,18 @@ import java.util.UUID;
 public class QualityRuleService {
 
     private final QualityRuleRepository repository;
+
+    private static final Map<String, String> SUPPORTED_RULES = Map.of(
+        "PATIENT_DOB_MISSING", "PATIENT",
+        "PATIENT_GENDER_MISSING", "PATIENT",
+        "PATIENT_PHONE_MISSING", "PATIENT",
+        "DIAGNOSIS_CODE_MISSING", "DIAGNOSIS",
+        "DIAGNOSIS_DISPLAY_MISSING", "DIAGNOSIS",
+        "OBSERVATION_UNIT_MISSING", "OBSERVATION",
+        "OBSERVATION_TIME_MISSING", "OBSERVATION",
+        "OBSERVATION_NON_POSITIVE", "OBSERVATION",
+        "POTENTIAL_DUPLICATE_PATIENT", "PATIENT"
+    );
 
     @Transactional
     public QualityRuleResponse create(String ruleCode, QualityRuleRequest request) {
@@ -29,6 +42,8 @@ public class QualityRuleService {
                 "ruleCode must contain between 1 and 100 characters"
             );
         }
+
+        validateSupportedRule(normalizedCode, request.resourceType());
 
         if (repository.existsByRuleCode(normalizedCode)) {
             throw new ResponseStatusException(
@@ -69,6 +84,7 @@ public class QualityRuleService {
     @Transactional
     public QualityRuleResponse update(UUID id, QualityRuleRequest request) {
         QualityRule rule = findRule(id);
+        validateSupportedRule(rule.getRuleCode(), request.resourceType());
         rule.update(
             request.name().trim(),
             request.description(),
@@ -83,6 +99,22 @@ public class QualityRuleService {
     @Transactional
     public void changeStatus(UUID id, boolean enabled) {
         findRule(id).setEnabled(enabled);
+    }
+
+    private void validateSupportedRule(String ruleCode, String resourceType) {
+        String expectedResource = SUPPORTED_RULES.get(ruleCode);
+        if (expectedResource == null) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Unsupported rule code. Only implemented rule codes can be configured."
+            );
+        }
+        if (!expectedResource.equals(resourceType)) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Rule " + ruleCode + " applies to resource type " + expectedResource
+            );
+        }
     }
 
     private QualityRule findRule(UUID id) {
