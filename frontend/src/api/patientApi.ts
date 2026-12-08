@@ -49,12 +49,12 @@ export async function getPatientProfile(
 export interface PatientProfileCreateRequest {
   firstName: string;
   lastName: string;
-  dateOfBirth: string;
+  dateOfBirth: string | null;
   gender: string;
-  phone: string;
-  address: string;
-  emergencyContactName: string;
-  emergencyContactPhone: string;
+  phone: string | null;
+  address: string | null;
+  emergencyContactName: string | null;
+  emergencyContactPhone: string | null;
 }
 
 export async function createMyPatientProfile(
@@ -65,7 +65,14 @@ export async function createMyPatientProfile(
     await apiFetch("/patients/me", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(request),
+      body: JSON.stringify({
+        ...request,
+        dateOfBirth: request.dateOfBirth || null,
+        phone: request.phone || null,
+        address: request.address || null,
+        emergencyContactName: request.emergencyContactName || null,
+        emergencyContactPhone: request.emergencyContactPhone || null,
+      }),
     }),
   );
 }
