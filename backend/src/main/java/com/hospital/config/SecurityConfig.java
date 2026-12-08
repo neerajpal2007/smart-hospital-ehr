@@ -217,6 +217,10 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/data-quality/**")
                         .hasRole("ADMIN")
 
+                        // Readmission risk predictions are restricted to clinical and admin roles.
+                        .requestMatchers("/api/v1/ml/**")
+                        .hasAnyRole("ADMIN", "DOCTOR")
+
                         .anyRequest().authenticated())
 
                 .addFilterBefore(
