@@ -1,4 +1,3 @@
-
 package com.hospital.ml.config;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -12,10 +11,9 @@ public class MlServiceConfig {
     @Bean
     public RestClient mlRestClient(
             RestClient.Builder builder,
-            @Value("${app.ml.base-url}") String baseUrl) {
-
+            @Value("${app.ml.base-url}") String mlServiceBaseUrl) {
         return builder
-                .baseUrl(baseUrl)
+                .baseUrl(mlServiceBaseUrl)
                 .build();
     }
 }
