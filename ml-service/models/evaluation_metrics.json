@@ -1,0 +1,69 @@
+{
+    "project": "Smart Hospital Patient Risk Prediction",
+    "dataset": "UCI Diabetes 130-US Hospitals (ID 296)",
+    "prediction_target": "Readmission within 30 days",
+    "prediction_point": "Hospital discharge",
+    "positive_class": 1,
+    "negative_class": 0,
+    "training_rows": 81613,
+    "testing_rows": 20153,
+    "positive_class_rate_test": 0.10673348881059892,
+    "baseline": {
+        "accuracy": 0.893266511189401,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1_score": 0.0
+    },
+    "logistic_regression": {
+        "threshold": 0.5,
+        "accuracy": 0.6552374336327098,
+        "precision": 0.16692126093598111,
+        "recall": 0.5588098558809856,
+        "f1_score": 0.2570573139435415,
+        "roc_auc": 0.6590432820858635,
+        "pr_auc": 0.20296420376594304,
+        "confusion_matrix": [
+            [
+                12003,
+                5999
+            ],
+            [
+                949,
+                1202
+            ]
+        ],
+        "classification_report": {
+            "0": {
+                "precision": 0.9267294626312539,
+                "recall": 0.6667592489723364,
+                "f1-score": 0.77553789494088,
+                "support": 18002.0
+            },
+            "1": {
+                "precision": 0.16692126093598111,
+                "recall": 0.5588098558809856,
+                "f1-score": 0.2570573139435415,
+                "support": 2151.0
+            },
+            "accuracy": 0.6552374336327098,
+            "macro avg": {
+                "precision": 0.5468253617836175,
+                "recall": 0.6127845524266611,
+                "f1-score": 0.5162976044422107,
+                "support": 20153.0
+            },
+            "weighted avg": {
+                "precision": 0.8456324824374102,
+                "recall": 0.6552374336327098,
+                "f1-score": 0.7201986536504877,
+                "support": 20153.0
+            }
+        }
+    },
+    "limitations": [
+        "Historical US diabetes cohort from 1999-2008.",
+        "Research prototype, not clinically validated.",
+        "Performance may not generalize to other hospitals or populations.",
+        "Threshold 0.5 is a default, not a clinically optimized threshold."
+    ]
+}
