@@ -35,6 +35,6 @@ public class AuditLogController {
             throw new IllegalArgumentException("Provide username, page >= 0 and size between 1 and 100");
         }
         return service.findByActor(username, PageRequest.of(page, size,
-            Sort.by(Sort.Direction.DESC, "createdAt")));
+            Sort.by(Sort.Direction.DESC, "createdAt"))));
     }
 }
