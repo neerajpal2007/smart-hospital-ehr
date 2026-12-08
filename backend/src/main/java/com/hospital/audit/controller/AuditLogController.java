@@ -23,7 +23,7 @@ public class AuditLogController {
         if (page < 0 || size < 1 || size > 100) {
             throw new IllegalArgumentException("page must be >= 0 and size must be between 1 and 100");
         }
-        return service.findAll(PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"))));
+        return service.findAll(PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt")));
     }
 
     @GetMapping("/actor")
@@ -35,6 +35,6 @@ public class AuditLogController {
             throw new IllegalArgumentException("Provide username, page >= 0 and size between 1 and 100");
         }
         return service.findByActor(username, PageRequest.of(page, size,
-            Sort.by(Sort.Direction.DESC, "createdAt"))));
+            Sort.by(Sort.Direction.DESC, "createdAt")));
     }
 }
