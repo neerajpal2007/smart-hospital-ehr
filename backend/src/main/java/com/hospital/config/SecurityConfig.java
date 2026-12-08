@@ -214,6 +214,9 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/audit-logs/**")
                         .hasRole("ADMIN")
 
+                        .requestMatchers("/api/v1/data-quality/**")
+                        .hasRole("ADMIN")
+
                         .anyRequest().authenticated())
 
                 .addFilterBefore(
