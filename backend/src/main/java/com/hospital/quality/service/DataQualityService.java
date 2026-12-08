@@ -28,6 +28,7 @@ public class DataQualityService {
     private final DataQualityReportRepository reportRepository;
     private final DataQualityIssueRepository issueRepository;
     private final QualityRuleRepository qualityRuleRepository;
+    private final DuplicatePatientReviewService duplicatePatientReviewService;
 
     @Transactional
     public DataQualityReportResponse runAssessment() {
@@ -207,12 +208,13 @@ public class DataQualityService {
 
             Patient previous = seen.putIfAbsent(key, patient);
             if (previous != null) {
+                duplicatePatientReviewService.recordCandidate(previous, patient);
                 issues.add(new PendingIssue(
                     "PATIENT",
                     patient.getId(),
                     rule.getRuleCode(),
                     rule.getSeverity().name(),
-                    "Patient demographics match another record; verify identity before merging."
+                    "Patient demographics match another record; review the duplicate-patient workflow before taking action."
                 ));
             }
         }
