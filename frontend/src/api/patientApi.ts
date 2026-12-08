@@ -45,3 +45,27 @@ export async function getPatientProfile(
     await apiFetch(`/patients/${encodeURIComponent(patientId)}`),
   );
 }
+
+export interface PatientProfileCreateRequest {
+  firstName: string;
+  lastName: string;
+  dateOfBirth: string;
+  gender: string;
+  phone: string;
+  address: string;
+  emergencyContactName: string;
+  emergencyContactPhone: string;
+}
+
+export async function createMyPatientProfile(
+  apiFetch: (url: string, options?: RequestInit) => Promise<Response>,
+  request: PatientProfileCreateRequest,
+) {
+  return parseApiResponse<PatientProfile>(
+    await apiFetch("/patients/me", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(request),
+    }),
+  );
+}
