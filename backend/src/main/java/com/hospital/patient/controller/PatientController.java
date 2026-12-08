@@ -1,4 +1,3 @@
-
 package com.hospital.patient.controller;
 
 import com.hospital.patient.dto.*;
@@ -15,7 +14,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/patients")
+@RequestMapping("/api/v1/patients")
 public class PatientController {
 
     private final PatientService patientService;
