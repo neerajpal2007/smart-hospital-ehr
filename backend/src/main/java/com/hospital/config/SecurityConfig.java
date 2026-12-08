@@ -175,10 +175,10 @@ public class SecurityConfig {
                         .requestMatchers("/receptionist/**")
                         .hasAnyRole("RECEPTIONIST", "ADMIN")
 
-                        .requestMatchers("/patients/me")
+                        .requestMatchers("/api/v1/patients/me")
                         .hasRole("PATIENT")
 
-                        .requestMatchers("/patients/**")
+                        .requestMatchers("/api/v1/patients/**")
                         .hasAnyRole("ADMIN", "DOCTOR", "RECEPTIONIST")
 
 

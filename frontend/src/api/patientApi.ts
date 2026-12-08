@@ -1,3 +1,5 @@
+const PATIENT_API = "/api/v1/patients";
+
 export interface PatientProfile {
   id: string;
   medicalRecordNumber: string;
@@ -34,7 +36,7 @@ export async function parseApiResponse<T>(response: Response): Promise<T> {
 }
 
 export async function getMyPatientProfile(apiFetch: (url: string, options?: RequestInit) => Promise<Response>) {
-  return parseApiResponse<PatientProfile>(await apiFetch("/patients/me"));
+  return parseApiResponse<PatientProfile>(await apiFetch(`${PATIENT_API}/me`));
 }
 
 export async function getPatientProfile(
@@ -42,7 +44,7 @@ export async function getPatientProfile(
   patientId: string,
 ) {
   return parseApiResponse<PatientProfile>(
-    await apiFetch(`/patients/${encodeURIComponent(patientId)}`),
+    await apiFetch(`${PATIENT_API}/${encodeURIComponent(patientId)}`),
   );
 }
 
@@ -62,7 +64,7 @@ export async function createMyPatientProfile(
   request: PatientProfileCreateRequest,
 ) {
   return parseApiResponse<PatientProfile>(
-    await apiFetch("/patients/me", {
+    await apiFetch(`${PATIENT_API}/me`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
