@@ -52,7 +52,11 @@ app:
     cookie:
       secure: ${AUTH_COOKIE_SECURE:false}
       same-site: ${AUTH_COOKIE_SAME_SITE:strict}
+  
+  ml:
+    base-url: ${ML_SERVICE_URL:http://localhost:8001}
 
 logging:
   level:
     org.springframework.security: TRACE
+
