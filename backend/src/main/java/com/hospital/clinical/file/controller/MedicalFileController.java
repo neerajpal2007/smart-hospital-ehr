@@ -64,6 +64,7 @@ public class MedicalFileController {
             @PathVariable UUID fileId, Authentication authentication) {
         DownloadedFile file = medicalFileService.download(fileId, authentication.getName());
         String safeName = file.fileName().replace("\r", "_").replace("\n", "_").replace("\"", "_");
+
         return ResponseEntity.ok()
             .contentType(MediaType.parseMediaType(file.contentType()))
             .contentLength(file.bytes().length)
