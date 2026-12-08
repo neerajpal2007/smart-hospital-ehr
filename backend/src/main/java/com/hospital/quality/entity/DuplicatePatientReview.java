@@ -76,8 +76,11 @@ public class DuplicatePatientReview {
     }
 
     public void decide(DuplicateReviewStatus status, String reviewer, String note) {
-        if (this.status != DuplicateReviewStatus.OPEN) {
-            throw new IllegalStateException("Only open duplicate reviews can be decided");
+        if (this.status != DuplicateReviewStatus.OPEN
+            && this.status != DuplicateReviewStatus.NEEDS_MANUAL_REVIEW) {
+            throw new IllegalStateException(
+                "Only open or escalated duplicate reviews can receive another decision"
+            );
         }
         if (status == null || status == DuplicateReviewStatus.OPEN) {
             throw new IllegalArgumentException("A final review decision is required");
